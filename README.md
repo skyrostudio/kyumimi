@@ -1,4 +1,4 @@
-# RabbitSweeper 🐰
+# Kyumimi 🐰
 
 Puzzle logik comel: letak seekor arnab gebu dalam setiap kawasan warna, setiap baris dan setiap lajur — tanpa arnab bersentuhan (termasuk serong).
 
@@ -7,4 +7,4 @@ Puzzle logik comel: letak seekor arnab gebu dalam setiap kawasan warna, setiap b
 - Setiap puzzle dijana rawak dengan satu jawapan unik
 - PWA: boleh dipasang ke skrin utama dan dimainkan tanpa internet
 
-Main: buka `index.html` melalui hos HTTPS (cth. GitHub Pages).
+Main: https://skyrostudio.github.io/kyumimi/

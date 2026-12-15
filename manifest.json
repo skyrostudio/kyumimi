@@ -1,6 +1,6 @@
 {
-  "name": "RabbitSweeper — Puzzle Logik Arnab Gebu",
-  "short_name": "RabbitSweeper",
+  "name": "Kyumimi — Puzzle Logik Arnab Gebu",
+  "short_name": "Kyumimi",
   "description": "Puzzle logik comel: letak seekor arnab gebu dalam setiap warna, baris dan lajur.",
   "start_url": "./index.html",
   "scope": "./",
