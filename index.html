@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>RabbitSweeper</title>
+<meta name="claude:search" content="RabbitSweeper: permainan puzzle logik comel di mana pemain meletakkan seekor arnab gebu dalam setiap kawasan warna, baris dan lajur pada grid berwarna, tanpa arnab bersentuhan. Ada tahap yang makin besar, skor, lobak sebagai nyawa dan petunjuk. Seakan puzzle Queens atau Star Battle, dengan gaya pastel kawaii.">
+<meta name="theme-color" content="#fff4ec">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="RabbitSweeper">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#fff4ec; --ink:#5b3a2e; --soft:#a07b6a; --card:#fffaf6; --line:#f0dccf;
+  --carrot:#ff8a3d; --pink:#ff9fb6;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+  font-family:ui-rounded,"SF Pro Rounded","Nunito","Varela Round",system-ui,-apple-system,"Segoe UI",sans-serif;overscroll-behavior:none}
+body{background:
+  radial-gradient(circle at 15% 10%,#ffe3ea 0 120px,transparent 121px),
+  radial-gradient(circle at 90% 85%,#e5f6ea 0 160px,transparent 161px),var(--bg)}
+#app{max-width:520px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;
+  padding:calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 14px)}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.stat{text-align:center;min-width:72px}
+.stat small{display:block;font-size:12px;color:var(--soft);font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.stat b{font-size:24px}
+.lives{display:flex;gap:2px;justify-content:center}
+.lives svg{width:30px;height:30px;transition:transform .3s,opacity .3s,filter .3s}
+.lives svg.lost{opacity:.25;filter:grayscale(1);transform:scale(.8) rotate(-20deg)}
+.iconbtn{border:0;background:var(--card);width:42px;height:42px;border-radius:14px;font-size:20px;
+  box-shadow:0 2px 0 var(--line);color:var(--ink);cursor:pointer}
+.rules{display:flex;gap:6px;margin:12px 0 8px}
+.rule{flex:1;background:var(--card);border-radius:14px;padding:7px 6px;font-size:11px;line-height:1.2;
+  display:flex;align-items:center;gap:6px;box-shadow:0 2px 0 var(--line);font-weight:600}
+.rule span.e{font-size:18px}
+.heads{display:flex;justify-content:center;gap:3px;margin:6px 0 10px;flex-wrap:wrap}
+.heads svg{width:30px;height:30px;transition:transform .35s cubic-bezier(.3,1.8,.5,1)}
+.heads svg.done{transform:scale(1.15)}
+#boardWrap{position:relative;flex:0 0 auto;touch-action:none}
+#board{display:grid;gap:3px;background:#fff;padding:5px;border-radius:18px;box-shadow:0 4px 0 var(--line),0 10px 30px rgba(160,100,80,.12);aspect-ratio:1}
+.cell{position:relative;border-radius:8px;display:flex;align-items:center;justify-content:center;
+  transition:filter .15s, transform .15s}
+.cell::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 -3px 0 rgba(0,0,0,.08)}
+.cell.x .mark{opacity:1;transform:scale(1)}
+.mark{position:absolute;inset:18%;opacity:0;transform:scale(.4);transition:.15s}
+.mark svg{width:100%;height:100%}
+.cell.auto .mark{opacity:.75}
+.cell .bun{position:absolute;inset:4%;transform:scale(0);transition:transform .35s cubic-bezier(.3,1.7,.5,1)}
+.cell.b .bun{transform:scale(1)}
+.cell.b{filter:saturate(1.1)}
+.cell.b::before{content:"";position:absolute;inset:6%;border-radius:50%;background:rgba(255,255,255,.45)}
+.cell.wrong{animation:shake .4s}
+.cell.hint{animation:glow 1s 2}
+@keyframes shake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+@keyframes glow{50%{filter:brightness(1.35);transform:scale(1.08)}}
+.pop{position:absolute;pointer-events:none;font-weight:900;font-size:22px;color:#fff;
+  text-shadow:0 2px 0 #e07a2f,0 0 6px rgba(224,122,47,.6);animation:pop 1.1s forwards;white-space:nowrap;transform:translate(-50%,-50%);z-index:5}
+.pop.bad{text-shadow:0 2px 0 #c2455d,0 0 6px rgba(194,69,93,.6)}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}20%{opacity:1;transform:translate(-50%,-60%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-160%) scale(1)}}
+.tools{display:flex;gap:8px;margin-top:14px}
+.tool{flex:1;white-space:nowrap;border:0;border-radius:16px;padding:11px 6px;font:inherit;font-weight:800;font-size:14px;background:var(--card);
+  color:var(--ink);box-shadow:0 3px 0 var(--line);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+.tool:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+.tool.on{background:#ffd9e2;box-shadow:0 3px 0 #f4b2c2}
+.tool .badge{background:var(--carrot);color:#fff;border-radius:10px;padding:0 7px;font-size:12px}
+.tip{text-align:center;font-size:12.5px;color:var(--soft);margin-top:10px;font-weight:600}
+.timer{font-variant-numeric:tabular-nums}
+.modal{position:fixed;inset:0;background:rgba(91,58,46,.35);display:none;align-items:center;justify-content:center;z-index:20;backdrop-filter:blur(3px)}
+.modal.show{display:flex}
+.sheet{background:var(--card);border-radius:28px;padding:24px 22px;width:min(88vw,360px);text-align:center;box-shadow:0 6px 0 var(--line);animation:up .4s cubic-bezier(.3,1.5,.5,1)}
+@keyframes up{from{transform:translateY(40px) scale(.9);opacity:0}}
+.sheet h2{margin:6px 0 4px;font-size:26px}
+.sheet p{margin:6px 0;color:var(--soft);font-weight:600}
+.sheet .big{width:120px;height:120px;margin:0 auto;animation:hop 1.2s infinite}
+@keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-14px) scaleY(1.04)}60%{transform:translateY(0) scaleY(.94)}}
+.btn{border:0;border-radius:18px;padding:14px 20px;font:inherit;font-weight:900;font-size:17px;background:var(--carrot);color:#fff;
+  box-shadow:0 4px 0 #d9692a;width:100%;margin-top:12px;cursor:pointer}
+.btn.alt{background:#fff;color:var(--ink);box-shadow:0 4px 0 var(--line)}
+.stars{font-size:34px;letter-spacing:4px}
+.confetti{position:fixed;top:-20px;font-size:22px;pointer-events:none;z-index:30;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+.how li{text-align:left;margin:6px 0;font-weight:600;color:var(--ink)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <button class="iconbtn" id="helpBtn" aria-label="Cara main">?</button>
+    <div class="stat"><small>Tahap</small><b id="lvl">1</b></div>
+    <div class="lives" id="lives"></div>
+    <div class="stat"><small>Skor</small><b id="score">0</b></div>
+    <button class="iconbtn" id="soundBtn" aria-label="Bunyi">🔊</button>
+  </header>
+
+  <div class="rules">
+    <div class="rule"><span class="e">🎨</span>1 arnab setiap warna</div>
+    <div class="rule"><span class="e">➕</span>1 arnab setiap baris &amp; lajur</div>
+    <div class="rule"><span class="e">🚫</span>Arnab tak boleh bersentuhan</div>
+  </div>
+  <div class="heads" id="heads"></div>
+
+  <div id="boardWrap"><div id="board"></div></div>
+
+  <div class="tools">
+    <button class="tool" id="undoBtn">↶ Undur</button>
+    <button class="tool" id="modeBtn">✕/🐰 Biasa</button>
+    <button class="tool" id="hintBtn">💡 Bantu <span class="badge" id="hintCount">3</span></button>
+  </div>
+  <div class="tip" id="tip">Ketik sekali = ✕ · ketik lagi = 🐰 · seret untuk pangkah banyak · <span class="timer" id="timer">0:00</span></div>
+</div>
+
+<div class="modal" id="winModal"><div class="sheet">
+  <div class="big" id="winBun"></div>
+  <h2>Hop hop, berjaya!</h2>
+  <div class="stars" id="stars"></div>
+  <p id="winInfo"></p>
+  <button class="btn" id="nextBtn">Tahap seterusnya →</button>
+</div></div>
+
+<div class="modal" id="loseModal"><div class="sheet">
+  <div class="big" id="loseBun"></div>
+  <h2>Alamak, lobak habis!</h2>
+  <p>Arnab lapar… cuba lagi ya?</p>
+  <button class="btn" id="retryBtn">Cuba lagi</button>
+  <button class="btn alt" id="newBtn">Puzzle baru</button>
+</div></div>
+
+<div class="modal" id="helpModal"><div class="sheet">
+  <div class="big" id="helpBun"></div>
+  <h2>Cara main</h2>
+  <ol class="how">
+    <li>Setiap <b>warna</b> perlukan tepat 1 arnab.</li>
+    <li>Setiap <b>baris</b> dan <b>lajur</b> ada tepat 1 arnab.</li>
+    <li>Arnab <b>tak boleh bersentuhan</b>, termasuk serong.</li>
+    <li>Ketik sekali untuk ✕ (tanda kosong), ketik lagi untuk letak 🐰. Seret jari untuk pangkah banyak petak.</li>
+    <li>Salah letak arnab = hilang 1 🥕. Ada 3 lobak sahaja!</li>
+  </ol>
+  <button class="btn" id="helpClose">Faham!</button>
+</div></div>
+
+<script>
+/* ================= Generator ================= */
+const rnd=n=>Math.floor(Math.random()*n);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+function placeQueens(N){const cols=Array(N),used=Array(N).fill(false);
+  (function bt(r){if(r===N)return true;for(const c of shuffle([...Array(N).keys()])){if(used[c]||(r>0&&Math.abs(cols[r-1]-c)<2))continue;used[c]=true;cols[r]=c;if(bt(r+1))return true;used[c]=false}return false})(0);return cols}
+function nbs4(N,i){const r=(i/N)|0,c=i%N,o=[];if(r>0)o.push(i-N);if(r<N-1)o.push(i+N);if(c>0)o.push(i-1);if(c<N-1)o.push(i+1);return o}
+function growRegions(N,cols){const reg=Array(N*N).fill(-1),sizes=Array(N).fill(1),w=Array.from({length:N},()=>.3+Math.random()*1.7);
+  for(let r=0;r<N;r++)reg[r*N+cols[r]]=r;let left=N*N-N;
+  while(left>0){const cand=[];for(let i=0;i<N*N;i++)if(reg[i]===-1)for(const j of nbs4(N,i))if(reg[j]!==-1)cand.push([i,reg[j]]);
+    let tot=0;for(const[,g]of cand)tot+=w[g]/Math.sqrt(sizes[g]);let x=Math.random()*tot,p=cand[0];
+    for(const q of cand){x-=w[q[1]]/Math.sqrt(sizes[q[1]]);if(x<=0){p=q;break}}reg[p[0]]=p[1];sizes[p[1]]++;left--}return reg}
+function solve(N,reg,limit,out){let count=0;const cols=Array(N);let uc=0,ur=0;
+  (function bt(r){if(count>=limit)return;if(r===N){count++;out&&out.push(cols.slice());return}
+    for(let c=0;c<N;c++){if(uc>>c&1||(r>0&&Math.abs(cols[r-1]-c)<2))continue;const g=reg[r*N+c];if(ur>>g&1)continue;
+      uc|=1<<c;ur|=1<<g;cols[r]=c;bt(r+1);uc&=~(1<<c);ur&=~(1<<g)}})(0);return count}
+function connectedWithout(N,reg,g,skip){let s=-1,t=0;for(let i=0;i<N*N;i++)if(reg[i]===g&&i!==skip){t++;if(s<0)s=i}if(!t)return false;
+  const seen=new Set([s]),st=[s];while(st.length){const i=st.pop();for(const j of nbs4(N,i))if(j!==skip&&reg[j]===g&&!seen.has(j)){seen.add(j);st.push(j)}}return seen.size===t}
+function generate(N){
+  for(let t=0;t<800;t++){const sol=placeQueens(N),reg=growRegions(N,sol),isQ=i=>sol[(i/N)|0]===i%N;
+    for(let f=0;f<N*N*3;f++){const sols=[];if(solve(N,reg,2,sols)===1){
+        // relabel regions so colours are random each puzzle
+        const perm=shuffle([...Array(N).keys()]);return{N,reg:reg.map(g=>perm[g]),sol}}
+      const alt=sols.find(s=>s.some((c,r)=>c!==sol[r]));let done=false;
+      for(const r of shuffle([...Array(N).keys()].filter(r=>alt[r]!==sol[r]))){const i=r*N+alt[r];if(isQ(i))continue;const g=reg[i];
+        if(!connectedWithout(N,reg,g,i))continue;const n=shuffle(nbs4(N,i).filter(j=>reg[j]!==g));if(!n.length)continue;reg[i]=reg[n[0]];done=true;break}
+      if(!done)break}}
+  return null}
+
+/* ================= Art ================= */
+const COLORS=['#8fd16a','#e85d6c','#3f6fd1','#2fb59a','#a46ee0','#ffa94d','#ff9fc4','#4cb8e8','#f2c94c','#9a7b6a'];
+function bunnySVG(fur='#ffffff',mood='happy'){
+  const eyes = mood==='sad'
+    ? `<path d="M37 60 q5 -4 10 0" stroke="#4a2c22" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M53 60 q5 -4 10 0" stroke="#4a2c22" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M40 66 q-1 6 2 8" stroke="#7cc6f2" stroke-width="3" fill="none" stroke-linecap="round"/>`
+    : `<ellipse cx="41" cy="61" rx="4.2" ry="5" fill="#3a2219"/><ellipse cx="59" cy="61" rx="4.2" ry="5" fill="#3a2219"/><circle cx="42.6" cy="59" r="1.6" fill="#fff"/><circle cx="60.6" cy="59" r="1.6" fill="#fff"/>`;
+  return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+  <g stroke="#e9d6cf" stroke-width="2">
+   <ellipse cx="34" cy="26" rx="10" ry="24" fill="${fur}" transform="rotate(-12 34 26)"/>
+   <ellipse cx="66" cy="26" rx="10" ry="24" fill="${fur}" transform="rotate(12 66 26)"/>
+  </g>
+  <ellipse cx="34" cy="28" rx="4.5" ry="16" fill="#ffc2d1" transform="rotate(-12 34 28)"/>
+  <ellipse cx="66" cy="28" rx="4.5" ry="16" fill="#ffc2d1" transform="rotate(12 66 28)"/>
+  <path d="M50 38 C76 38 86 52 86 66 C86 84 70 92 50 92 C30 92 14 84 14 66 C14 52 24 38 50 38Z" fill="${fur}" stroke="#e9d6cf" stroke-width="2"/>
+  <path d="M30 41 q4 -5 8 0 q4 -5 8 0" fill="${fur}" stroke="none"/>
+  <circle cx="18" cy="62" r="5" fill="${fur}"/><circle cx="82" cy="62" r="5" fill="${fur}"/>
+  <ellipse cx="31" cy="72" rx="6.5" ry="4" fill="#ffb3c6" opacity=".8"/><ellipse cx="69" cy="72" rx="6.5" ry="4" fill="#ffb3c6" opacity=".8"/>
+  ${eyes}
+  <path d="M46.5 69 h7 l-3.5 4z" fill="#ff8fab"/>
+  <path d="M50 73 v3 M50 76 q-4 4 -7 1 M50 76 q4 4 7 1" stroke="#4a2c22" stroke-width="2" fill="none" stroke-linecap="round"/>
+  </svg>`}
+function headSVG(color,done){
+  const f=done?'#fff':color;
+  return `<svg viewBox="0 0 100 100"><ellipse cx="34" cy="26" rx="10" ry="22" fill="${color}" transform="rotate(-12 34 26)"/><ellipse cx="66" cy="26" rx="10" ry="22" fill="${color}" transform="rotate(12 66 26)"/>
+  <circle cx="50" cy="64" r="32" fill="${color}"/>${done?`<circle cx="50" cy="64" r="24" fill="#fff"/><ellipse cx="41" cy="61" rx="4" ry="5" fill="#3a2219"/><ellipse cx="59" cy="61" rx="4" ry="5" fill="#3a2219"/><path d="M46.5 69 h7 l-3.5 4z" fill="#ff8fab"/><ellipse cx="33" cy="71" rx="5" ry="3" fill="#ffb3c6"/><ellipse cx="67" cy="71" rx="5" ry="3" fill="#ffb3c6"/>`:`<circle cx="50" cy="64" r="22" fill="#fff" opacity=".35"/>`}</svg>`}
+const carrotSVG=`<svg viewBox="0 0 100 100"><path d="M50 30 L30 10 M50 30 L50 4 M50 30 L70 10" stroke="#5cbf5a" stroke-width="9" stroke-linecap="round"/><path d="M28 34 Q50 24 72 34 Q66 70 50 96 Q34 70 28 34Z" fill="#ff8a3d"/><path d="M38 48 h10 M44 62 h10 M42 76 h8" stroke="#e56d22" stroke-width="4" stroke-linecap="round"/></svg>`;
+const xSVG=`<svg viewBox="0 0 10 10"><path d="M2 2L8 8M8 2L2 8" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/></svg>`;
+
+/* ================= Sound ================= */
+let AC=null,soundOn=localStorage.getItem('ag_sound')!=='0';
+function beep(freqs,dur=.09,type='sine',vol=.12){if(!soundOn)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+  let t=AC.currentTime;for(const f of freqs){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+dur);t+=dur*.8}}catch(e){}}
+const sfx={x:()=>beep([520],.05,'triangle',.06),good:()=>beep([660,880,1180],.09),bad:()=>beep([300,200],.15,'square',.06),win:()=>beep([523,659,784,1046,1318],.12)};
+const vib=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+
+/* ================= State ================= */
+const $=id=>document.getElementById(id);
+let S={level:+localStorage.getItem('ag_level')||1,score:+localStorage.getItem('ag_score')||0};
+let wrongCell=-1,P,cells,state,lives,hints,streak,history,startTime,timerInt,mode='cycle',over=false,levelScore=0;
+function sizeFor(l){return l<=2?5:l<=5?6:l<=10?7:l<=20?8:l<=40?9:10}
+
+function newPuzzle(keep){
+  if(!keep){P=null;while(!P)P=generate(sizeFor(S.level));localStorage.setItem('ag_puzzle',JSON.stringify({lvl:S.level,P}))}
+  const N=P.N;state=Array(N*N).fill(0);/*0 empty,1 x,2 auto x,3 bunny*/
+  lives=3;hints=3;streak=0;history=[];over=false;levelScore=0;
+  buildBoard();renderAll();startTime=Date.now();clearInterval(timerInt);timerInt=setInterval(tick,1000);tick();
+}
+function tick(){const s=Math.floor((Date.now()-startTime)/1000);$('timer').textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`}
+
+function buildBoard(){const N=P.N,b=$('board');b.innerHTML='';b.style.gridTemplateColumns=`repeat(${N},1fr)`;cells=[];
+  for(let i=0;i<N*N;i++){const d=document.createElement('div');d.className='cell';d.style.background=COLORS[P.reg[i]];
+    d.innerHTML=`<div class="mark">${xSVG}</div><div class="bun">${bunnySVG()}</div>`;d.dataset.i=i;b.appendChild(d);cells.push(d)}
+}
+function regionDone(g){const N=P.N;for(let i=0;i<N*N;i++)if(P.reg[i]===g&&state[i]===3)return true;return false}
+function renderAll(){
+  $('lvl').textContent=S.level;$('score').textContent=S.score;$('hintCount').textContent=hints;
+  $('lives').innerHTML=[0,1,2].map(k=>carrotSVG.replace('<svg',`<svg class="${k>=lives?'lost':''}"`)).join('');
+  const N=P.N;$('heads').innerHTML=[...Array(N).keys()].map(g=>headSVG(COLORS[g],regionDone(g)).replace('<svg',`<svg class="${regionDone(g)?'done':''}"`)).join('');
+  cells.forEach((d,i)=>{d.classList.toggle('x',state[i]===1||state[i]===2);d.classList.toggle('auto',state[i]===2);d.classList.toggle('b',state[i]===3||i===wrongCell)});
+  $('modeBtn').textContent= mode==='cycle'?'✕/🐰 Biasa':'🐰 Arnab';
+  $('modeBtn').classList.toggle('on',mode==='bunny');
+}
+function popAt(i,text,bad){const d=cells[i],w=$('boardWrap').getBoundingClientRect(),r=d.getBoundingClientRect();
+  const p=document.createElement('div');p.className='pop'+(bad?' bad':'');p.textContent=text;p.style.left=(r.left-w.left+r.width/2)+'px';p.style.top=(r.top-w.top+r.height/2)+'px';
+  $('boardWrap').appendChild(p);setTimeout(()=>p.remove(),1100)}
+
+function setMark(i,v){if(state[i]===3)return false;if(state[i]===v)return false;history.push([[i,state[i]]]);state[i]=v;return true}
+
+function placeBunny(i,fromHint){
+  const N=P.N,r=(i/N)|0,c=i%N;
+  if(P.sol[r]!==c){ // wrong
+    lives--;streak=0;vib([60,40,60]);sfx.bad();
+    cells[i].classList.remove('wrong');void cells[i].offsetWidth;cells[i].classList.add('wrong');
+    const old=cells[i].querySelector('.bun').innerHTML;cells[i].querySelector('.bun').innerHTML=bunnySVG('#fff','sad');
+    wrongCell=i;renderAll();popAt(i,'Aduh! −🥕',true);
+    setTimeout(()=>{wrongCell=-1;if(state[i]===0)history.push([[i,0]]);state[i]=1;cells[i].querySelector('.bun').innerHTML=old;renderAll();if(lives<=0)lose()},650);
+    return}
+  const change=[[i,state[i]]];state[i]=3;
+  // auto-cross row, col, region, neighbours
+  for(let j=0;j<N*N;j++){if(j===i||state[j]===3)continue;const rj=(j/N)|0,cj=j%N;
+    if(rj===r||cj===c||P.reg[j]===P.reg[i]||(Math.abs(rj-r)<=1&&Math.abs(cj-c)<=1)){if(state[j]===0){change.push([j,0]);state[j]=2}}}
+  history.push(change);
+  streak++;const pts=fromHint?20:(100+N*10)*Math.min(streak,5);
+  S.score+=pts;levelScore+=pts;save();vib(25);sfx.good();
+  popAt(i,fromHint?`+${pts}`:(streak>=3?`+${pts} Hebat!`:`+${pts} Clear!`));
+  renderAll();
+  if(state.filter(v=>v===3).length===N)setTimeout(win,500);
+}
+
+function onTap(i){if(over)return;const s=state[i];
+  if(s===3)return; // correct bunnies are locked
+  if(mode==='bunny'){placeBunny(i);return}
+  if(s===0){setMark(i,1);sfx.x();renderAll()}
+  else placeBunny(i);
+}
+
+/* pointer: tap & drag-to-cross */
+let drag=null;
+const board=$('board');
+function cellAt(x,y){const el=document.elementFromPoint(x,y);const c=el&&el.closest('.cell');return c?+c.dataset.i:-1}
+board.addEventListener('pointerdown',e=>{const i=cellAt(e.clientX,e.clientY);if(i<0||over)return;e.preventDefault();
+  drag={start:i,moved:false,setTo:(state[i]===0)?1:0,batch:[]}});
+window.addEventListener('pointermove',e=>{if(!drag)return;const i=cellAt(e.clientX,e.clientY);if(i<0)return;
+  if(i!==drag.start&&!drag.moved){drag.moved=true;applyDrag(drag.start)}
+  if(drag.moved)applyDrag(i)});
+function applyDrag(i){if(state[i]===3)return;const want=drag.setTo;
+  if(want===1&&state[i]===0){drag.batch.push([i,0]);state[i]=1;sfx.x();renderAll()}
+  else if(want===0&&(state[i]===1||state[i]===2)){drag.batch.push([i,state[i]]);state[i]=0;renderAll()}}
+window.addEventListener('pointerup',()=>{if(!drag)return;if(drag.moved){if(drag.batch.length)history.push(drag.batch)}else onTap(drag.start);drag=null});
+
+$('undoBtn').onclick=()=>{if(over)return;const h=history.pop();if(!h)return;
+  // don't undo a correct bunny (keeps scoring fair) — only marks
+  if(h.some(([i])=>state[i]===3&&P.sol[(i/P.N)|0]===i%P.N)){h.forEach(([i,v])=>{if(state[i]!==3)state[i]=v});}else h.forEach(([i,v])=>state[i]=v);renderAll()};
+$('modeBtn').onclick=()=>{mode=mode==='cycle'?'bunny':'cycle';renderAll()};
+$('hintBtn').onclick=()=>{if(over||hints<=0)return;const N=P.N;
+  // reveal the bunny for the smallest unsolved region
+  let best=-1,bs=1e9;for(let r=0;r<N;r++){const i=r*N+P.sol[r];if(state[i]===3)continue;const g=P.reg[i],sz=P.reg.filter(x=>x===g).length;if(sz<bs){bs=sz;best=i}}
+  if(best<0)return;hints--;streak=0;cells[best].classList.add('hint');setTimeout(()=>cells[best].classList.remove('hint'),2000);placeBunny(best,true)};
+$('soundBtn').onclick=()=>{soundOn=!soundOn;localStorage.setItem('ag_sound',soundOn?'1':'0');$('soundBtn').textContent=soundOn?'🔊':'🔈';if(soundOn)sfx.x()};
+$('soundBtn').textContent=soundOn?'🔊':'🔈';
+
+function save(){localStorage.setItem('ag_level',S.level);localStorage.setItem('ag_score',S.score)}
+function win(){over=true;clearInterval(timerInt);sfx.win();vib([30,30,30,30,80]);
+  const secs=Math.floor((Date.now()-startTime)/1000),bonus=lives*150+Math.max(0,300-secs*2);S.score+=bonus;levelScore+=bonus;
+  $('winBun').innerHTML=bunnySVG();$('stars').textContent='⭐'.repeat(lives)+'☆'.repeat(3-lives);
+  $('winInfo').textContent=`Masa ${$('timer').textContent} · +${levelScore} mata`;
+  S.level++;save();localStorage.removeItem('ag_puzzle');renderAll();$('lvl').textContent=S.level-1;
+  $('winModal').classList.add('show');confetti()}
+function lose(){over=true;clearInterval(timerInt);$('loseBun').innerHTML=bunnySVG('#fff','sad');$('loseModal').classList.add('show')}
+function confetti(){const em=['🥕','🌸','💖','🐰','✨'];for(let k=0;k<28;k++){const s=document.createElement('div');s.className='confetti';s.textContent=em[rnd(em.length)];
+  s.style.left=Math.random()*100+'vw';s.style.animationDuration=(1.8+Math.random()*1.8)+'s';s.style.animationDelay=Math.random()*.6+'s';document.body.appendChild(s);setTimeout(()=>s.remove(),4500)}}
+$('nextBtn').onclick=()=>{$('winModal').classList.remove('show');newPuzzle()};
+$('retryBtn').onclick=()=>{$('loseModal').classList.remove('show');newPuzzle(true)};
+$('newBtn').onclick=()=>{$('loseModal').classList.remove('show');newPuzzle()};
+$('helpBtn').onclick=()=>{$('helpBun').innerHTML=bunnySVG();$('helpModal').classList.add('show')};
+$('helpClose').onclick=()=>{$('helpModal').classList.remove('show');localStorage.setItem('ag_seen','1')};
+
+/* boot */
+try{const sv=JSON.parse(localStorage.getItem('ag_puzzle')||'null');if(sv&&sv.lvl===S.level){P=sv.P;newPuzzle(true)}else newPuzzle()}catch(e){newPuzzle()}
+if(!localStorage.getItem('ag_seen'))$('helpBtn').onclick();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
