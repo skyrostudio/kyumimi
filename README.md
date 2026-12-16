@@ -1,10 +1,12 @@
 # Kyumimi 🐰
 
-Puzzle logik comel: letak seekor arnab gebu dalam setiap kawasan warna, setiap baris dan setiap lajur — tanpa arnab bersentuhan (termasuk serong).
+A cute logic puzzle: place one fluffy bunny in every colour region, every row and every column — and no two bunnies may touch (not even diagonally).
 
-- Ketik sekali = ✕, ketik lagi = 🐰, seret untuk pangkah banyak petak
-- 3 lobak 🥕 sebagai nyawa, petunjuk, undur, skor & tahap (grid 5×5 hingga 10×10)
-- Setiap puzzle dijana rawak dengan satu jawapan unik
-- PWA: boleh dipasang ke skrin utama dan dimainkan tanpa internet
+- Tap once = ✕, tap again = 🐰. A correct bunny auto-crosses every cell it rules out (those ✕ can't be undone)
+- Carrots 🥕 are lives: start with 3, +1 every 5 levels (max 6)
+- Hints 💡: start with 3, +1 every 5 levels (max 5)
+- Every 7 levels: pick a special skill ✨ (Bunny Reveal, X-Ray Row, Carrot Snack, Lucky Shield, Hint Pack, Colour Magnet)
+- Every puzzle is randomly generated with exactly one solution; grids grow from 5×5 to 10×10
+- PWA: install to your home screen and play offline
 
-Main: https://skyrostudio.github.io/kyumimi/
+Play: https://skyrostudio.github.io/kyumimi/

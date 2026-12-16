@@ -1,14 +1,14 @@
 {
-  "name": "Kyumimi — Puzzle Logik Arnab Gebu",
+  "name": "Kyumimi — Fluffy Bunny Logic Puzzle",
   "short_name": "Kyumimi",
-  "description": "Puzzle logik comel: letak seekor arnab gebu dalam setiap warna, baris dan lajur.",
+  "description": "A cute logic puzzle: place one fluffy bunny in every colour, row and column.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#fff4ec",
   "theme_color": "#fff4ec",
-  "lang": "ms",
+  "lang": "en",
   "icons": [
     {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
     {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
